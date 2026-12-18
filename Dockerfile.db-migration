@@ -10,6 +10,15 @@ RUN yarn --frozen-lockfile
 
 # Copy all the files and run the db migration
 FROM base
+# deploy.sh gives the day of the build (ALPINE_FIXES_DATE). A new value makes
+# the engine run the next step again, so the image gets the Alpine security
+# fixes of that day and not those of a cached layer.
+# The app does not use npm or yarn: leave them out of the running image.
+ARG ALPINE_FIXES_DATE=""
+RUN echo "Alpine fixes of ${ALPINE_FIXES_DATE:-this build}" \
+  && apk upgrade --no-cache \
+  && rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx \
+    /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-v*
 WORKDIR /opt/app
 
 COPY --from=deps /opt/app/node_modules ./node_modules
@@ -21,4 +30,5 @@ ARG DB_CONNECTION_STRING
 ENV DB_TYPE=$DB_TYPE
 ENV DB_CONNECTION_STRING=$DB_CONNECTION_STRING
 
-CMD ["yarn", "run", "db:migrate:latest"]
+# The same command as "yarn run db:migrate:latest", without yarn.
+CMD ["node", "--import", "tsx/esm", "./node_modules/.bin/knex", "migrate:latest"]
