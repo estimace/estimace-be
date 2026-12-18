@@ -4,3 +4,7 @@ node_modules
 npm-debug.log
 README.md
 .git
+# A local .env must never go into the image: it can hold secrets, and the
+# settings of the image come from the Dockerfile and the deployment.
+.env
+coverage
